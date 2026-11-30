@@ -4,10 +4,19 @@ from os import environ
 from time import time
 
 from celery import Celery
+from celery.beat import PersistentScheduler
 from celery.schedules import crontab
 
 from prices.deribit import DeribitClient
 from prices.storage import PriceRepository, database_engine, database_url
+
+
+class PriceScheduler(PersistentScheduler):
+    @property
+    def producer(self) -> None:
+        # Let Celery acquire a fresh producer for each publish. A failed
+        # PostgreSQL broker publish can leave Beat's cached producer disconnected.
+        return None
 
 
 def create_worker() -> Celery:
@@ -15,6 +24,8 @@ def create_worker() -> Celery:
     app.conf.update(
         timezone="UTC",
         broker_transport_options={"pool_pre_ping": True},
+        broker_pool_limit=0,
+        beat_scheduler=PriceScheduler,
         task_ignore_result=True,
         worker_enable_remote_control=False,
         beat_schedule={
