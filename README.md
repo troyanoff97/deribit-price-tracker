@@ -42,6 +42,28 @@ curl "http://localhost:8000/prices/by-date?ticker=btc_usd&date=$(date -u +%F)"
 - `/prices/by-date` возвращает список за указанный календарный день UTC. Полночь выбранного дня включена, полночь следующего дня исключена.
 - Списки без данных возвращаются как `[]`. Недопустимые или отсутствующие параметры дают `422`.
 
+## Демо в Swagger UI
+
+Оба снимка показывают один сценарий: запрос `GET /prices/latest` с `ticker=btc_usd` и ответ `200 OK` из локального сервиса, который собрал цены с официального Deribit testnet.
+
+![Swagger UI на десктопе. Запрос последней цены BTC/USD и ответ 200 с ценой и временем наблюдения.](docs/images/swagger-desktop.png)
+
+<details>
+<summary>Тот же запрос на мобильном экране</summary>
+
+![Swagger UI на мобильном экране. Запрос последней цены BTC/USD и ответ 200.](docs/images/swagger-mobile.png)
+
+</details>
+
+Чтобы повторить демо с отдельной базой и портом:
+
+```bash
+DERIBIT_BASE_URL=https://test.deribit.com APP_PORT=8010 docker compose -p deribit-testnet up --build -d
+curl 'http://localhost:8010/prices/latest?ticker=btc_usd'
+```
+
+После первого успешного опроса откройте [Swagger UI демо](http://localhost:8010/docs). Остановить демо можно командой `docker compose -p deribit-testnet down`.
+
 ## Design decisions
 
 - **Границы компонентов.** `DeribitClient` отвечает за HTTP и разбор ответа. `PriceRepository` выполняет запросы к PostgreSQL. Задача Celery связывает эти два компонента, а FastAPI использует репозиторий только для чтения. Обе точки входа создаются через фабрики. FastAPI открывает и закрывает пул через lifespan.
