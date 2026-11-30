@@ -1,0 +1,27 @@
+services:
+  app:
+    build: .
+    init: true
+    environment:
+      DATABASE_URL: postgresql+psycopg://prices:prices@db:5432/prices
+      DERIBIT_BASE_URL: ${DERIBIT_BASE_URL:-https://www.deribit.com}
+    ports:
+      - "127.0.0.1:${APP_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: prices
+      POSTGRES_USER: prices
+      POSTGRES_PASSWORD: prices
+    volumes:
+      - prices-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U prices -d prices"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+volumes:
+  prices-data:
